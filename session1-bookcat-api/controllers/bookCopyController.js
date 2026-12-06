@@ -30,7 +30,27 @@ async function deleteCopy(req, res) {
     }
 }
 
+async function updateRate(req, res) {
+    try {
+        const copy = await bookCopyModel.updateRate(
+            req.params.isbn,
+            req.params.copyNo,
+            req.body.rentalRate
+        );
+
+        if (copy === null) {
+            return res.status(404).json({ error: 'Not found' });
+        }
+
+        res.status(200).json(copy);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+}
+
 module.exports = {
     getCopy,
-    deleteCopy
+    deleteCopy,
+    updateRate
 };

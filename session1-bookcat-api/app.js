@@ -242,37 +242,7 @@ app.get('/books', async (req, res) => {
 });
 
 // PUT: change one copy's rental rate
-app.put('/books/:isbn/copies/:copyNo', async (req, res) => {
-    let connection;
-
-    try {
-        connection = await sql.connect(dbConfig);
-
-        const request = connection.request();
-
-        request.input('isbn', sql.Char(10), req.params.isbn);
-        request.input('copyNo', sql.TinyInt, req.params.copyNo);
-        request.input('rentalRate', sql.SmallMoney, req.body.rentalRate);
-
-        const result = await request.query(
-            'UPDATE BookCopy SET RentalRate = @rentalRate OUTPUT INSERTED.* ' +
-            'WHERE ISBN = @isbn AND CopyNo = @copyNo'
-        );
-
-        if (result.rowsAffected[0] === 0) {
-            return res.status(404).json({ error: 'Not found' });
-        }
-
-        res.status(200).json(result.recordset[0]);
-
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Database error' });
-
-    } finally {
-        if (connection) await connection.close();
-    }
-});
+app.put('/books/:isbn/copies/:copyNo', bookCopyController.updateRate);
 
 async function checkAvailable(isbn, copyNo) {
     let connection;
