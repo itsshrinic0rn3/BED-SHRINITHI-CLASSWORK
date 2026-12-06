@@ -25,6 +25,27 @@ async function getCopy(isbn, copyNo) {
     }
 }
 
+async function deleteCopy(isbn, copyNo) {
+    let connection;
+
+    try {
+        connection = await sql.connect(dbConfig);
+
+        const request = connection.request();
+        request.input('isbn', sql.Char(10), isbn);
+        request.input('copyNo', sql.TinyInt, copyNo);
+
+        const result = await request.query(
+            'DELETE FROM BookCopy WHERE ISBN = @isbn AND CopyNo = @copyNo'
+        );
+
+        return result.rowsAffected[0];
+    } finally {
+        if (connection) await connection.close();
+    }
+}
+
 module.exports = {
-    getCopy
+    getCopy,
+    deleteCopy
 };

@@ -15,6 +15,22 @@ async function getCopy(req, res) {
     }
 }
 
+async function deleteCopy(req, res) {
+    try {
+        const rowsDeleted = await bookCopyModel.deleteCopy(req.params.isbn, req.params.copyNo);
+
+        if (rowsDeleted === 0) {
+            return res.status(404).json({ error: 'Not found' });
+        }
+
+        res.status(204).send();
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+}
+
 module.exports = {
-    getCopy
+    getCopy,
+    deleteCopy
 };

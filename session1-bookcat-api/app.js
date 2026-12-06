@@ -98,35 +98,7 @@ app.put('/authors/:id', async (req, res) => {
 });
 
 // DELETE one copy of a book
-app.delete('/books/:isbn/copies/:copyNo', async (req, res) => {
-    let connection;
-
-    try {
-        connection = await sql.connect(dbConfig);
-
-        const request = connection.request();
-
-        request.input('isbn', sql.Char(10), req.params.isbn);
-        request.input('copyNo', sql.TinyInt, req.params.copyNo);
-
-        const result = await request.query(
-            'DELETE FROM BookCopy WHERE ISBN = @isbn AND CopyNo = @copyNo'
-        );
-
-        if (result.rowsAffected[0] === 0) {
-            return res.status(404).json({ error: 'Not found' });
-        }
-
-        res.status(204).send();
-
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Database error' });
-
-    } finally {
-        if (connection) await connection.close();
-    }
-});
+app.delete('/books/:isbn/copies/:copyNo', bookCopyController.deleteCopy);
 
 app.delete('/authors/:id', async (req, res) => {
     try {
