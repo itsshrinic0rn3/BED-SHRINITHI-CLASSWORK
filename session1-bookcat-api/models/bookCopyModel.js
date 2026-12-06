@@ -107,10 +107,25 @@ async function markRented(isbn, copyNo) {
     }
 }
 
+async function markReturned(isbn, copyNo) {
+    let connection;
+
+    try {
+        connection = await sql.connect(dbConfig);
+        await connection.request()
+            .input('isbn', sql.Char(10), isbn)
+            .input('copyNo', sql.TinyInt, copyNo)
+            .query("UPDATE BookCopy SET Status = 'D' WHERE ISBN = @isbn AND CopyNo = @copyNo");
+    } finally {
+        if (connection) await connection.close();
+    }
+}
+
 module.exports = {
     getCopy,
-    deleteCopy,
     updateRate,
+    deleteCopy,
     checkAvailable,
-    markRented
+    markRented,
+    markReturned
 };
