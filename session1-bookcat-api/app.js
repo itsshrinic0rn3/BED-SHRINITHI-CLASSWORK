@@ -1,9 +1,8 @@
 const express = require('express');
-const sql = require('mssql');
-const dbConfig = require('./dbConfig');
 const Joi = require('joi');
 const bookCopyController = require('./controllers/bookCopyController');
 const bookController = require('./controllers/bookController');
+const authorController = require('./controllers/authorController');
 
 const copySchema = Joi.object({
     isbn: Joi.string().length(10).required(),
@@ -13,116 +12,14 @@ const copySchema = Joi.object({
 
 const app = express();
 app.use(express.json());
-app.get('/authors', async (req, res) => {
-    try {
-        const pool = await sql.connect(dbConfig);
-
-        const result = await pool.request().query(
-            'SELECT AuthorID, Name FROM Author'
-        );
-
-        res.status(200).json(result.recordset);
-    } catch (err) {
-        console.error(err);
-        res.status(500).send('Error retrieving authors');
-    } finally {
-        await sql.close();
-    }
-});
-app.get('/authors/:id', async (req, res) => {
-    try {
-        const pool = await sql.connect(dbConfig);
-
-        const result = await pool.request()
-            .input('id', sql.Int, req.params.id)
-            .query('SELECT AuthorID, Name FROM Author WHERE AuthorID = @id');
-
-        if (result.recordset.length === 0) {
-            return res.status(404).send('Author not found');
-        }
-
-        res.status(200).json(result.recordset[0]);
-    } catch (err) {
-        console.error(err);
-        res.status(500).send('Error retrieving author');
-    } finally {
-        await sql.close();
-    }
-});
-app.post('/authors', async (req, res) => {
-    try {
-        const { id, name } = req.body;
-
-        const pool = await sql.connect(dbConfig);
-
-        await pool.request()
-            .input('id', sql.Int, id)
-            .input('name', sql.NVarChar, name)
-            .query(
-                'INSERT INTO Author (AuthorID, Name) VALUES (@id, @name)'
-            );
-
-        res.status(201).send('Author created successfully');
-    } catch (err) {
-        console.error(err);
-        res.status(500).send('Error creating author');
-    } finally {
-        await sql.close();
-    }
-});
-
-app.put('/authors/:id', async (req, res) => {
-    try {
-        const { name } = req.body;
-        const id = req.params.id;
-
-        const pool = await sql.connect(dbConfig);
-
-        const result = await pool.request()
-            .input('id', sql.Int, id)
-            .input('name', sql.NVarChar, name)
-            .query(
-                'UPDATE Author SET Name = @name WHERE AuthorID = @id'
-            );
-
-        if (result.rowsAffected[0] === 0) {
-            return res.status(404).send('Author not found');
-        }
-
-        res.status(200).send('Author updated successfully');
-    } catch (err) {
-        console.error(err);
-        res.status(500).send('Error updating author');
-    } finally {
-        await sql.close();
-    }
-});
-
+app.get('/authors', authorController.getAllAuthors);
+app.get('/authors/:id', authorController.getAuthorById);
+app.post('/authors', authorController.createAuthor);
+app.put('/authors/:id', authorController.updateAuthor);
 // DELETE one copy of a book
 app.delete('/books/:isbn/copies/:copyNo', bookCopyController.deleteCopy);
 
-app.delete('/authors/:id', async (req, res) => {
-    try {
-        const id = req.params.id;
-
-        const pool = await sql.connect(dbConfig);
-
-        const result = await pool.request()
-            .input('id', sql.Int, id)
-            .query('DELETE FROM Author WHERE AuthorID = @id');
-
-        if (result.rowsAffected[0] === 0) {
-            return res.status(404).send('Author not found');
-        }
-
-        res.status(204).send();
-    } catch (err) {
-        console.error(err);
-        res.status(500).send('Error deleting author');
-    } finally {
-        await sql.close();
-    }
-});
+app.delete('/authors/:id', authorController.deleteAuthor);
 
 // GET one book by ISBN
 app.get('/books/:isbn', bookController.getBookByIsbn);
