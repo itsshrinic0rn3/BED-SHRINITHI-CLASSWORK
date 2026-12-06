@@ -179,6 +179,38 @@ app.get('/books/:isbn', async (req, res) => {
         if (connection) await connection.close();
     }
 });
+
+// GET one copy of a book
+app.get('/books/:isbn/copies/:copyNo', async (req, res) => {
+    let connection;
+
+    try {
+        connection = await sql.connect(dbConfig);
+
+        const request = connection.request();
+
+        request.input('isbn', sql.Char(10), req.params.isbn);
+        request.input('copyNo', sql.Int, req.params.copyNo);
+
+        const result = await request.query(
+            'SELECT ISBN, CopyNo, DateIn, RentalRate, Status FROM BookCopy WHERE ISBN = @isbn AND CopyNo = @copyNo'
+        );
+
+        if (result.recordset.length === 0) {
+            return res.status(404).json({ error: 'Not found' });
+        }
+
+        res.status(200).json(result.recordset[0]);
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+
+    } finally {
+        if (connection) await connection.close();
+    }
+});
+
 // POST a new book and its author
 app.post('/books', async (req, res) => {
     const { isbn, title, yearPublish, publisherId, bookCat, authorId } = req.body;
