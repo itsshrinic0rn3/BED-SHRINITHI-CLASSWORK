@@ -114,6 +114,28 @@ async function returnCopy(req, res) {
     }
 }
 
+async function getAllBooks(req, res) {
+    try {
+        const books = await bookModel.getAllBooks(req.query.title);
+        res.status(200).json(books);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Server error' });
+    }
+}
+
+async function createBook(req, res) {
+    const { isbn, title, yearPublish, publisherId, bookCat, authorId } = req.body;
+
+    try {
+        const book = await bookModel.createBook(isbn, title, yearPublish, publisherId, bookCat, authorId);
+        res.status(201).json(book);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Database error' });
+    }
+}
+
 module.exports = {
     getCopy,
     updateRate,

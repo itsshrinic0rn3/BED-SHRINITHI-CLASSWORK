@@ -3,6 +3,7 @@ const sql = require('mssql');
 const dbConfig = require('./dbConfig');
 const Joi = require('joi');
 const bookCopyController = require('./controllers/bookCopyController');
+const bookController = require('./controllers/bookController');
 
 const copySchema = Joi.object({
     isbn: Joi.string().length(10).required(),
@@ -124,122 +125,13 @@ app.delete('/authors/:id', async (req, res) => {
 });
 
 // GET one book by ISBN
-app.get('/books/:isbn', async (req, res) => {
-    let connection;
-
-    try {
-        connection = await sql.connect(dbConfig);
-
-        const request = connection.request();
-
-        request.input('isbn', sql.Char(10), req.params.isbn);
-
-        const result = await request.query(
-            'SELECT ISBN, Title, YearPublish, PublisherID, BookCat FROM Book WHERE ISBN = @isbn'
-        );
-
-        if (result.recordset.length === 0) {
-            return res.status(404).json({ error: 'Not found' });
-        }
-
-        res.status(200).json(result.recordset[0]);
-
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Database error' });
-
-    } finally {
-        if (connection) await connection.close();
-    }
-});
+app.get('/books/:isbn', bookController.getBookByIsbn);
 
 // GET one copy of a book
 app.get('/books/:isbn/copies/:copyNo', bookCopyController.getCopy);
 
-// POST a new book and its author
-app.post('/books', async (req, res) => {
-    const { isbn, title, yearPublish, publisherId, bookCat, authorId } = req.body;
-
-    let connection;
-    let transaction;
-
-    try {
-        connection = await sql.connect(dbConfig);
-
-        transaction = new sql.Transaction(connection);
-        await transaction.begin();
-
-        const bookRequest = transaction.request();
-
-        bookRequest.input('isbn', sql.Char(10), isbn);
-        bookRequest.input('title', sql.VarChar(200), title);
-        bookRequest.input('yearPublish', sql.Char(4), yearPublish);
-        bookRequest.input('publisherId', sql.SmallInt, publisherId);
-        bookRequest.input('bookCat', sql.Char(2), bookCat);
-
-        const bookResult = await bookRequest.query(
-            'INSERT INTO Book (ISBN, Title, YearPublish, PublisherID, BookCat) ' +
-            'OUTPUT INSERTED.* VALUES (@isbn, @title, @yearPublish, @publisherId, @bookCat)'
-        );
-
-        const authorRequest = transaction.request();
-
-        authorRequest.input('isbn', sql.Char(10), isbn);
-        authorRequest.input('authorId', sql.SmallInt, authorId);
-
-        await authorRequest.query(
-            'INSERT INTO BookAuthor (ISBN, AuthorID) VALUES (@isbn, @authorId)'
-        );
-
-        await transaction.commit();
-
-        res.status(201).json(bookResult.recordset[0]);
-
-    } catch (err) {
-        console.error(err);
-
-        if (transaction) {
-            try {
-                await transaction.rollback();
-            } catch (rollbackErr) {
-                console.error(rollbackErr);
-            }
-        }
-
-        res.status(500).json({ error: 'Database error' });
-
-    } finally {
-        if (connection) await connection.close();
-    }
-});
-
-app.get('/books', async (req, res) => {
-    const title = req.query.title;
-    console.log('Search title:', title);
-    let connection;
-
-    try {
-        connection = await sql.connect(dbConfig);
-        const request = connection.request();
-
-        let query = 'SELECT ISBN, Title, YearPublish, PublisherID, BookCat FROM Book';
-
-        if (title) {
-    query += " WHERE Title LIKE '%' + @title + '%'";
-    request.input('title', sql.VarChar(200), title);
-}
-
-        const result = await request.query(query);
-        res.status(200).json(result.recordset);
-
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Server error' });
-
-    } finally {
-        if (connection) await connection.close();
-    }
-});
+app.get('/books', bookController.getAllBooks);
+app.post('/books', bookController.createBook);
 
 // PUT: change one copy's rental rate
 app.put('/books/:isbn/copies/:copyNo', bookCopyController.updateRate);
