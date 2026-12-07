@@ -26,6 +26,7 @@ app.get('/books/:isbn', bookController.getBookByIsbn);
 
 // GET one copy of a book
 app.get('/books/:isbn/copies/:copyNo', bookCopyController.getCopy);
+app.post('/books/:isbn/copies', bookCopyController.createCopy);
 
 app.get('/books', bookController.getAllBooks);
 app.post('/books', bookController.createBook);
